@@ -3,6 +3,11 @@ This website is based on the team selection feature in Fifa. It gets valorant pl
 
 
 
+## Project structure
+
+- `frontend/` - React + Vite client. From `frontend/`: `npm install`, then `npm run dev` (http://localhost:5173), `npm run build`, `npm run lint`.
+- `backend/` - Spring Boot API (Java 24, Maven wrapper). From `backend/`: copy `src/main/resources/application-example.properties` to `src/main/resources/application.properties` and set your Postgres credentials, then run `./mvnw spring-boot:run` (Windows cmd: `mvnw.cmd spring-boot:run`). API: http://localhost:7070/api/v1/vl. Tests: `./mvnw test`.
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

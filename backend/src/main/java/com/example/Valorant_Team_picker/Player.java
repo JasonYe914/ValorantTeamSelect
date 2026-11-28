@@ -55,8 +55,8 @@ public class Player{
         this.fd = fd;
     }
 
+    //no-arg constructor required by JPA/Hibernate to load rows from the database
     public Player() {
-
     }
 
     /*

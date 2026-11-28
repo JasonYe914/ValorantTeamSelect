@@ -60,7 +60,7 @@ public class PlayerController {
     }
 
     //delete http operations
-    @DeleteMapping
+    @DeleteMapping("/{name}")
     public ResponseEntity<Player> deletePlayer(@PathVariable String name){
         playerService.deletePlayer(name);
         return new ResponseEntity<>(HttpStatus.OK);
