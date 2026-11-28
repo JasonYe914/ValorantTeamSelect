@@ -71,10 +71,10 @@ public class PlayerService {
             updatedPlayer.setKd(player.getKd());
             updatedPlayer.setK(player.getK());
             updatedPlayer.setD(player.getD());
-            updatedPlayer.setA(player.getD());
-            playerRepository.save(updatedPlayer);
+            updatedPlayer.setA(player.getA());
+            return playerRepository.save(updatedPlayer);
         }
-        return updatePlayer(player);
+        return player;
     }
 
     //deletes the player
