@@ -1,0 +1,17 @@
+{"event":"VALORANT Champions 2025 (Paris)","teams":[
+{"tag":"PRX","name":"Paper Rex","region":"Pacific","group":"A","seed":1,"players":["something","Jinggg","f0rsakeN","d4v41","PatMen"],"actualPlacement":"4th"},
+{"tag":"GX","name":"GIANTX","region":"EMEA","group":"A","seed":2,"players":["Cloud","westside","ara","Flickless","grubinho"],"actualPlacement":"7th-8th"},
+{"tag":"SEN","name":"Sentinels","region":"Americas","group":"A","seed":3,"players":["johnqt","zekken","N4RRATE","Zellsis","bang"],"actualPlacement":"13th-16th"},
+{"tag":"XLG","name":"Xi Lai Gaming","region":"China","group":"A","seed":4,"players":["NoMan","happywei","Viva","Rarga","coconut"],"actualPlacement":"9th-12th"},
+{"tag":"BLG","name":"Bilibili Gaming","region":"China","group":"B","seed":1,"players":["Knight","nephh","Levius","rushia","whzy"],"actualPlacement":"13th-16th"},
+{"tag":"RRQ","name":"Rex Regum Qeon","region":"Pacific","group":"B","seed":2,"players":["Jemkin","Monyet","Kushy","xffero","crazyguy"],"actualPlacement":"9th-12th"},
+{"tag":"FNC","name":"FNATIC","region":"EMEA","group":"B","seed":3,"players":["kaajak","Chronicle","Alfajer","crashies","Boaster"],"actualPlacement":"2nd"},
+{"tag":"MIBR","name":"MIBR","region":"Americas","group":"B","seed":4,"players":["aspas","cortezia","Verno","xenom","artzin"],"actualPlacement":"5th-6th"},
+{"tag":"TL","name":"Team Liquid","region":"EMEA","group":"C","seed":1,"players":["nAts","Keiko","kamo","trexx","paTiTek"],"actualPlacement":"9th-12th"},
+{"tag":"NRG","name":"NRG","region":"Americas","group":"C","seed":2,"players":["brawk","skuba","mada","s0m","Ethan"],"actualPlacement":"1st"},
+{"tag":"EDG","name":"EDward Gaming","region":"China","group":"C","seed":3,"players":["Smoggy","ZmjjKK","nobody","CHICHOO","Jieni7"],"actualPlacement":"13th-16th"},
+{"tag":"DRX","name":"KIWOOM DRX","region":"Pacific","group":"C","seed":4,"players":["Flashback","HYUNMIN","MaKo","BeYN","free1ng"],"actualPlacement":"3rd"},
+{"tag":"G2","name":"G2 Esports","region":"Americas","group":"D","seed":1,"players":["leaf","jawgemo","valyn","trent","JonahP"],"actualPlacement":"7th-8th"},
+{"tag":"DRG","name":"Dragon Ranger Gaming","region":"China","group":"D","seed":2,"players":["SpiritZ1","Demon1","Nicc","Flex1n","Akeman"],"actualPlacement":"13th-16th"},
+{"tag":"T1","name":"T1","region":"Pacific","group":"D","seed":3,"players":["iZu","Meteor","DH","BuZz","stax"],"actualPlacement":"9th-12th"},
+{"tag":"TH","name":"Team Heretics","region":"EMEA","group":"D","seed":4,"players":["RieNs","Wo0t","MiniBoo","benjyfishy","Boo"],"actualPlacement":"5th-6th"}]}

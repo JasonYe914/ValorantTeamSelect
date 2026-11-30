@@ -90,7 +90,7 @@ The backend maps the `Player` entity to a table named `vlr_stats`. With `spring.
 | `player` | text | primary key (the player name) |
 | `team`, `agent` | text | |
 | `rnd`, `k`, `a`, `d`, `fk`, `fd` | integer | |
-| `r`, `acs`, `kd`, `ksat`, `adr`, `kpr`, `fkpr`, `fdpr`, `hs`, `cl`, `kmax` | real (float) | |
+| `r`, `acs`, `kd`, `kast`, `adr`, `kpr`, `fkpr`, `fdpr`, `hs`, `cl`, `kmax` | real (float) | |
 
 Alternatively, you can add players one at a time through the `POST /api/v1/vl` endpoint (see the API reference).
 
@@ -158,7 +158,7 @@ Go to http://localhost:5173. Routes: `/` (Team Selection) and `/stats` (Player S
 
 ## API reference
 
-Base URL: `http://localhost:7070/api/v1/vl`. JSON bodies use the `Player` fields: `name`, `team`, `agent`, `rnd`, `r`, `acs`, `kd`, `ksat`, `adr`, `kpr`, `fkpr`, `fdpr`, `hs`, `cl`, `kmax`, `k`, `a`, `d`, `fk`, `fd`.
+Base URL: `http://localhost:7070/api/v1/vl`. JSON bodies use the `Player` fields: `name`, `team`, `agent`, `rnd`, `r`, `acs`, `kd`, `kast`, `adr`, `kpr`, `fkpr`, `fdpr`, `hs`, `cl`, `kmax`, `k`, `a`, `d`, `fk`, `fd`.
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -183,7 +183,7 @@ curl "http://localhost:7070/api/v1/vl/search?kd=1.2"
 [
   {
     "name": "PlayerName", "team": "TeamName", "agent": "jett",
-    "rnd": 300, "r": 1.15, "acs": 245.3, "kd": 1.2, "ksat": 0.75,
+    "rnd": 300, "r": 1.15, "acs": 245.3, "kd": 1.2, "kast": 0.75,
     "adr": 155.1, "kpr": 0.8, "fkpr": 0.15, "fdpr": 0.1, "hs": 25.0,
     "cl": 15.0, "kmax": 30.0, "k": 240, "a": 90, "d": 200, "fk": 45, "fd": 30
   }
@@ -225,6 +225,66 @@ Deletes the player with that name. Returns `200 OK` with an empty body (also whe
 ```bash
 curl -X DELETE http://localhost:7070/api/v1/vl/NewPlayer
 ```
+
+### Team and tournament endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/v1/team/score` | Score a team of 1 to 5 players by name |
+| GET | `/api/v1/team/random` | Generate a random team (optional `seed`) and score it |
+| GET | `/api/v1/tournament/champions-2025/teams` | Score the 16 real Champions 2025 teams |
+| POST | `/api/v1/tournament/champions-2025/simulate` | Simulate Champions 2025 with your team |
+
+`POST /api/v1/team/score` returns `400` for an empty list, more than 5 names or duplicate names. Names not found in the database are listed in `missingPlayers` and ignored in the average.
+
+```bash
+curl -X POST http://localhost:7070/api/v1/team/score \
+  -H "Content-Type: application/json" \
+  -d '{"playerNames":["something","Jinggg","f0rsakeN","d4v41","PatMen"]}'
+# {"score":63.38,"players":[{"name":"something","team":"PRX","agent":"Yoru","role":"DUELIST","rating":75.0}, ...],"missingPlayers":[]}
+
+curl "http://localhost:7070/api/v1/team/random?seed=42"
+# same shape as the score response, with 5 players covering all four roles
+
+curl http://localhost:7070/api/v1/tournament/champions-2025/teams
+# [{"tag":"PRX","name":"Paper Rex","group":"A","seed":1,"actualPlacement":"4th","score":63.38,"players":[...],"missingPlayers":[]}, ...]
+
+curl -X POST http://localhost:7070/api/v1/tournament/champions-2025/simulate \
+  -H "Content-Type: application/json" \
+  -d '{"playerNames":["Meiy","Ruxic","Sato","OXY","whzy"],"replaceTeam":"MIBR","runs":10000,"seed":42}'
+# {"userTeam":{...},"headToHead":[...],"slots":[{"replacedTag":"MIBR","expectedPlacement":9.1,"milestoneProbabilities":{"PLAYOFFS":0.4,...}}],"focus":{...}}
+```
+
+Simulate body: `playerNames` (exactly 5 distinct names, required), `replaceTeam` (a team tag; omit to try your team in all 16 slots), `runs` (100 to 50000), `seed` (for repeatable results). Invalid input returns `400`.
+
+## Scoring
+
+Each stat (`acs`, `kast`, `kpr`, `adr`, `hs`) is min-max normalised over all players in the database, so the lowest player scores 0 and the highest scores 1. A player's rating is the weighted sum of the normalised stats, scaled to 0-100. The weights depend on the role of the agent played, and the total is divided out so every role uses the same 0-100 scale.
+
+| Role | acs | kast | kpr | adr | hs |
+| --- | --- | --- | --- | --- | --- |
+| Duelist | 0.25 | 0.15 | 0.20 | 0.05 | 0.10 |
+| Initiator | 0.15 | 0.25 | 0.10 | 0.25 | 0.05 |
+| Controller | 0.15 | 0.30 | 0.10 | 0.20 | 0.05 |
+| Sentinel | 0.15 | 0.25 | 0.10 | 0.25 | 0.05 |
+| Unknown agent | 0.20 | 0.20 | 0.20 | 0.20 | 0.20 |
+
+The team score is the average rating of the players that were found in the database.
+
+## Simulation
+
+The simulator plays VALORANT Champions 2025 (Paris): four GSL groups of four teams (opening matches, a winners match, an elimination match and a decider), then an 8-team double-elimination playoff. Series are best of 3, except the lower final and grand final, which are best of 5.
+
+Each map is won with a logistic probability based on the score gap: `1 / (1 + 10^((opponentScore - teamScore) / scale))`. Series odds follow from the map odds. Your team takes the place of one real team (or each of the 16 in turn), and the tournament is replayed `runs` times to estimate the chance of reaching the playoffs, the top 4, the grand final and the title.
+
+Optional keys in `application.properties`:
+
+```properties
+tournament.map-rating-scale=25
+tournament.default-runs=10000
+```
+
+The player names for the real teams come from `backend/src/main/resources/champions2025.json`. The players leaf, BeYN and Demon1 are not in the database, so the G2, DRX and DRG scores are averaged over 4 players.
 
 ## Running tests and lint
 
