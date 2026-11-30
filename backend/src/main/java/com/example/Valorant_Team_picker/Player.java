@@ -17,7 +17,7 @@ public class Player{
     private Float r;
     private Float acs;
     private Float kd;
-    private Float ksat;
+    private Float kast;
     private Float adr;
     private Float kpr;
     private Float fkpr;
@@ -32,7 +32,7 @@ public class Player{
     private Integer fd;
 
     //constructor
-    public Player(String name, String team, String agent, Integer rnd, Float r, Float acs, Float kd, Float ksat, Float adr, Float kpr, Float fkpr, Float fdpr, Float hs, Float cl, Float kmax, Integer k, Integer a, Integer d, Integer fk, Integer fd) {
+    public Player(String name, String team, String agent, Integer rnd, Float r, Float acs, Float kd, Float kast, Float adr, Float kpr, Float fkpr, Float fdpr, Float hs, Float cl, Float kmax, Integer k, Integer a, Integer d, Integer fk, Integer fd) {
         this.name = name;
         this.team = team;
         this.agent = agent;
@@ -40,7 +40,7 @@ public class Player{
         this.r = r;
         this.acs = acs;
         this.kd = kd;
-        this.ksat = ksat;
+        this.kast = kast;
         this.adr = adr;
         this.kpr = kpr;
         this.fkpr = fkpr;
@@ -118,12 +118,12 @@ public class Player{
         this.kd = kd;
     }
 
-    public Float getKsat() {
-        return ksat;
+    public Float getKast() {
+        return kast;
     }
 
-    public void setKsat(Float ksat) {
-        this.ksat = ksat;
+    public void setKast(Float kast) {
+        this.kast = kast;
     }
 
     public Float getAdr() {
