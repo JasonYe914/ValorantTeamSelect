@@ -1,12 +1,16 @@
 package com.example.Valorant_Team_picker.tournament;
 
+import com.example.Valorant_Team_picker.tournament.MatchModel.Contender;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Milestone;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.SeriesResult;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Stage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class MilestonePathsTest {
+class SlotAccumulatorTest {
     private final Contender user = new Contender("YOU", "Your team", 50);
     private final Contender rival = new Contender("RIV", "Rival", 50);
 
@@ -19,9 +23,9 @@ class MilestonePathsTest {
                 won(Stage.LOWER_ROUND_1),
                 won(Stage.LOWER_ROUND_2));
 
-        assertThat(MilestonePaths.pathTo(Milestone.PLAYOFFS, series, "YOU")).isEqualTo(series.subList(0, 2));
-        assertThat(MilestonePaths.pathTo(Milestone.TOP_4, series, "YOU")).isEqualTo(series);
-        assertThat(MilestonePaths.pathTo(Milestone.GRAND_FINAL, series, "YOU")).isEmpty();
+        assertThat(SlotAccumulator.pathTo(Milestone.PLAYOFFS, series, "YOU")).isEqualTo(series.subList(0, 2));
+        assertThat(SlotAccumulator.pathTo(Milestone.TOP_4, series, "YOU")).isEqualTo(series);
+        assertThat(SlotAccumulator.pathTo(Milestone.GRAND_FINAL, series, "YOU")).isEmpty();
     }
 
     private SeriesResult won(Stage stage) {

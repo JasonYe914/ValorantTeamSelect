@@ -1,5 +1,7 @@
 package com.example.Valorant_Team_picker.tournament;
 
+import com.example.Valorant_Team_picker.tournament.SimulationService.ChampionsTeamScore;
+import com.example.Valorant_Team_picker.tournament.SimulationService.SimulationRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

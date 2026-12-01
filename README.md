@@ -282,7 +282,10 @@ Optional keys in `application.properties`:
 ```properties
 tournament.map-rating-scale=25
 tournament.default-runs=10000
+tournament.simulation-threads=0
 ```
+
+`tournament.simulation-threads` is how many of the 16 slots are simulated at the same time. `0` (the default) uses one thread per CPU core and `1` simulates them one after another. A given `seed` gives the same result with any setting.
 
 The player names for the real teams come from `backend/src/main/resources/champions2025.json`. The players leaf, BeYN and Demon1 are not in the database, so the G2, DRX and DRG scores are averaged over 4 players.
 

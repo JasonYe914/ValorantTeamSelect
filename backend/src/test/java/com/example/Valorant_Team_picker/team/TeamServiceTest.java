@@ -1,6 +1,7 @@
 package com.example.Valorant_Team_picker.team;
 
 import com.example.Valorant_Team_picker.Player;
+import com.example.Valorant_Team_picker.team.TeamScorer.Role;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -12,18 +13,16 @@ import java.util.SplittableRandom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class RandomTeamGeneratorTest {
-    private final RandomTeamGenerator generator = new RandomTeamGenerator();
-
+class TeamServiceTest {
     @Test
     void picksFiveDistinctPlayersCoveringAllRoles() {
-        List<Player> team = generator.generate(poolWithTwoPerRole(), new SplittableRandom(42));
+        List<Player> team = TeamService.pickRandomTeam(poolWithTwoPerRole(), new SplittableRandom(42));
 
         Set<String> names = new HashSet<>();
         Set<Role> roles = new HashSet<>();
         for (Player player : team) {
             names.add(player.getName());
-            roles.add(AgentRoles.roleOf(player.getAgent()));
+            roles.add(Role.ofAgent(player.getAgent()));
         }
         assertThat(team).hasSize(5);
         assertThat(names).hasSize(5);
@@ -32,8 +31,8 @@ class RandomTeamGeneratorTest {
 
     @Test
     void sameSeedGivesSameTeam() {
-        List<String> first = names(generator.generate(poolWithTwoPerRole(), new SplittableRandom(42)));
-        List<String> second = names(generator.generate(poolWithTwoPerRole(), new SplittableRandom(42)));
+        List<String> first = names(TeamService.pickRandomTeam(poolWithTwoPerRole(), new SplittableRandom(42)));
+        List<String> second = names(TeamService.pickRandomTeam(poolWithTwoPerRole(), new SplittableRandom(42)));
 
         assertThat(first).isEqualTo(second);
     }
@@ -42,7 +41,7 @@ class RandomTeamGeneratorTest {
     void poolSmallerThanTeamThrows() {
         List<Player> pool = poolWithTwoPerRole().subList(0, 4);
 
-        assertThatThrownBy(() -> generator.generate(pool, new SplittableRandom(1)))
+        assertThatThrownBy(() -> TeamService.pickRandomTeam(pool, new SplittableRandom(1)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -53,7 +52,7 @@ class RandomTeamGeneratorTest {
             pool.add(player("jett" + index, "Jett"));
         }
 
-        assertThat(generator.generate(pool, new SplittableRandom(7))).hasSize(5);
+        assertThat(TeamService.pickRandomTeam(pool, new SplittableRandom(7))).hasSize(5);
     }
 
     private static List<String> names(List<Player> players) {

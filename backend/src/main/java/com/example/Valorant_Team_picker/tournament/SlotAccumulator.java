@@ -1,5 +1,10 @@
 package com.example.Valorant_Team_picker.tournament;
 
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Milestone;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Placement;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.SeriesResult;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.TournamentResult;
+
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -62,7 +67,17 @@ final class SlotAccumulator {
 
     private void recordReached(Milestone milestone, List<SeriesResult> userSeries) {
         reachedCounts.merge(milestone, 1, Integer::sum);
-        List<SeriesResult> path = MilestonePaths.pathTo(milestone, userSeries, userTag);
+        List<SeriesResult> path = pathTo(milestone, userSeries, userTag);
         pathCounts.get(milestone).merge(path, 1, Integer::sum);
+    }
+
+    static List<SeriesResult> pathTo(Milestone milestone, List<SeriesResult> teamSeries, String tag) {
+        for (int index = 0; index < teamSeries.size(); index++) {
+            SeriesResult series = teamSeries.get(index);
+            if (series.wonBy(tag) && series.stage().unlockedByWin() == milestone) {
+                return List.copyOf(teamSeries.subList(0, index + 1));
+            }
+        }
+        return List.of();
     }
 }
