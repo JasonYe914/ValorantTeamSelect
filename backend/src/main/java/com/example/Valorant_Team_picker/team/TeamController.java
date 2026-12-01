@@ -1,5 +1,6 @@
 package com.example.Valorant_Team_picker.team;
 
+import com.example.Valorant_Team_picker.team.TeamScorer.TeamScore;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,8 +40,8 @@ public class TeamController {
         if (playerNames == null || playerNames.isEmpty()) {
             throw badRequest("playerNames must contain at least one name");
         }
-        if (playerNames.size() > RandomTeamGenerator.TEAM_SIZE) {
-            throw badRequest("A team has at most " + RandomTeamGenerator.TEAM_SIZE + " players");
+        if (playerNames.size() > TeamService.TEAM_SIZE) {
+            throw badRequest("A team has at most " + TeamService.TEAM_SIZE + " players");
         }
         Set<String> seen = new HashSet<>();
         for (String name : playerNames) {
@@ -55,5 +56,8 @@ public class TeamController {
 
     private ResponseStatusException badRequest(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    public record TeamRequest(List<String> playerNames) {
     }
 }
