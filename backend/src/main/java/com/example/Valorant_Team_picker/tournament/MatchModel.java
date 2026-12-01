@@ -53,4 +53,27 @@ public class MatchModel {
         }
         return result;
     }
+
+    public record Contender(String tag, String name, double score) {
+    }
+
+    public enum SeriesFormat {
+        BO3(2),
+        BO5(3);
+
+        private final int mapsToWin;
+
+        SeriesFormat(int mapsToWin) {
+            this.mapsToWin = mapsToWin;
+        }
+
+        public int mapsToWin() {
+            return mapsToWin;
+        }
+    }
+
+    @FunctionalInterface
+    public interface SeriesResolver {
+        Contender winnerOf(Contender first, Contender second, SeriesFormat format);
+    }
 }

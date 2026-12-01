@@ -1,6 +1,9 @@
 package com.example.Valorant_Team_picker.team;
 
 import com.example.Valorant_Team_picker.Player;
+import com.example.Valorant_Team_picker.team.TeamScorer.Role;
+import com.example.Valorant_Team_picker.team.TeamScorer.StatRanges;
+import com.example.Valorant_Team_picker.team.TeamScorer.TeamScore;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -65,6 +68,22 @@ class TeamScorerTest {
         TeamScore score = scorer.scoreTeam(List.of(), List.of());
 
         assertThat(score.score()).isCloseTo(0, within(1e-4));
+    }
+
+    @Test
+    void mapsAgentsToRolesIgnoringCase() {
+        assertThat(Role.ofAgent("KAY/O")).isEqualTo(Role.INITIATOR);
+        assertThat(Role.ofAgent("kayo")).isEqualTo(Role.INITIATOR);
+        assertThat(Role.ofAgent("Skye")).isEqualTo(Role.INITIATOR);
+        assertThat(Role.ofAgent("jett")).isEqualTo(Role.DUELIST);
+        assertThat(Role.ofAgent("Veto")).isEqualTo(Role.SENTINEL);
+        assertThat(Role.ofAgent("Clove")).isEqualTo(Role.CONTROLLER);
+    }
+
+    @Test
+    void unknownOrMissingAgentIsUnknown() {
+        assertThat(Role.ofAgent(null)).isEqualTo(Role.UNKNOWN);
+        assertThat(Role.ofAgent("Nobody")).isEqualTo(Role.UNKNOWN);
     }
 
     private static Player player(String name, String agent, Float acs, Float kast, Float kpr, Float adr, Float hs) {

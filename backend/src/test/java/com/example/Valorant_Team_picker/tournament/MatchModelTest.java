@@ -1,5 +1,8 @@
 package com.example.Valorant_Team_picker.tournament;
 
+import com.example.Valorant_Team_picker.tournament.MatchModel.Contender;
+import com.example.Valorant_Team_picker.tournament.MatchModel.SeriesFormat;
+import com.example.Valorant_Team_picker.tournament.MatchModel.SeriesResolver;
 import org.junit.jupiter.api.Test;
 
 import java.util.SplittableRandom;

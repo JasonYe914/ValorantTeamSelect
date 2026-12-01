@@ -1,7 +1,20 @@
 package com.example.Valorant_Team_picker.tournament;
 
-import com.example.Valorant_Team_picker.team.TeamScore;
+import com.example.Valorant_Team_picker.team.TeamScorer.PlayerRating;
+import com.example.Valorant_Team_picker.team.TeamScorer.TeamScore;
 import com.example.Valorant_Team_picker.team.TeamService;
+import com.example.Valorant_Team_picker.tournament.ChampionsData.ChampionsTeam;
+import com.example.Valorant_Team_picker.tournament.MatchModel.Contender;
+import com.example.Valorant_Team_picker.tournament.MatchModel.SeriesFormat;
+import com.example.Valorant_Team_picker.tournament.MatchModel.SeriesResolver;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.FocusSlot;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.HeadToHead;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.MilestonePath;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.PathStep;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.SlotSummary;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Milestone;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.SeriesResult;
+import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +32,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
 
 @Service
 public class SimulationService {
@@ -32,18 +50,25 @@ public class SimulationService {
     private final ChampionsData championsData;
     private final double mapRatingScale;
     private final int defaultRuns;
-
-    private record SlotRun(ChampionsTeam replaced, SlotAccumulator accumulator) {
-    }
+    private final ExecutorService slotExecutor;
 
     public SimulationService(TeamService teamService,
                              ChampionsData championsData,
                              @Value("${tournament.map-rating-scale:25}") double mapRatingScale,
-                             @Value("${tournament.default-runs:10000}") int defaultRuns) {
+                             @Value("${tournament.default-runs:10000}") int defaultRuns,
+                             @Value("${tournament.simulation-threads:0}") int simulationThreads) {
         this.teamService = teamService;
         this.championsData = championsData;
         this.mapRatingScale = mapRatingScale;
         this.defaultRuns = defaultRuns;
+        int threadCount = threadCountOrDefault(simulationThreads);
+        ThreadFactory slotThreads = Thread.ofPlatform().name("slot-simulation-", 0).daemon(true).factory();
+        this.slotExecutor = Executors.newFixedThreadPool(threadCount, slotThreads);
+    }
+
+    @PreDestroy
+    void shutDownSlotExecutor() {
+        slotExecutor.shutdownNow();
     }
 
     public List<ChampionsTeamScore> scoreChampionsTeams() {
@@ -152,18 +177,45 @@ public class SimulationService {
         return List.of(team.get());
     }
 
+    // Slots share no mutable state and each has its own seeded random, so running them in parallel
+    // and collecting them in slot order gives exactly the sequential result for a given seed.
     private List<SlotRun> simulateSlots(List<ChampionsTeam> slotTeams, Contender user,
                                         Map<String, Contender> realContenders, MatchModel model,
                                         int runs, long seed) {
-        List<SlotRun> slotRuns = new ArrayList<>();
+        List<Future<SlotRun>> pendingSlots = new ArrayList<>();
         for (int slotIndex = 0; slotIndex < slotTeams.size(); slotIndex++) {
             ChampionsTeam replaced = slotTeams.get(slotIndex);
-            SplittableRandom random = new SplittableRandom(seed + slotIndex);
-            Map<String, List<Contender>> groups = buildGroups(replaced.tag(), user, realContenders);
-            SlotAccumulator accumulator = runTournaments(groups, model.randomResolver(random), runs);
-            slotRuns.add(new SlotRun(replaced, accumulator));
+            long slotSeed = seed + slotIndex;
+            pendingSlots.add(slotExecutor.submit(
+                    () -> simulateSlot(replaced, slotSeed, user, realContenders, model, runs)));
+        }
+        List<SlotRun> slotRuns = new ArrayList<>();
+        for (Future<SlotRun> pendingSlot : pendingSlots) {
+            slotRuns.add(awaitSlot(pendingSlot));
         }
         return slotRuns;
+    }
+
+    private SlotRun simulateSlot(ChampionsTeam replaced, long slotSeed, Contender user,
+                                 Map<String, Contender> realContenders, MatchModel model, int runs) {
+        SplittableRandom random = new SplittableRandom(slotSeed);
+        Map<String, List<Contender>> groups = buildGroups(replaced.tag(), user, realContenders);
+        SlotAccumulator accumulator = runTournaments(groups, model.randomResolver(random), runs);
+        return new SlotRun(replaced, accumulator);
+    }
+
+    private SlotRun awaitSlot(Future<SlotRun> pendingSlot) {
+        try {
+            return pendingSlot.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while simulating slots", e);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException failure) {
+                throw failure;
+            }
+            throw new IllegalStateException("Slot simulation failed", e.getCause());
+        }
     }
 
     private Map<String, List<Contender>> buildGroups(String replacedTag, Contender user,
@@ -241,5 +293,23 @@ public class SimulationService {
 
     private ResponseStatusException badRequest(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private static int threadCountOrDefault(int configuredThreads) {
+        if (configuredThreads > 0) {
+            return configuredThreads;
+        }
+        return Runtime.getRuntime().availableProcessors();
+    }
+
+    public record SimulationRequest(List<String> playerNames, String replaceTeam, Integer runs, Long seed) {
+    }
+
+    public record ChampionsTeamScore(String tag, String name, String region, String group, int seed,
+                                     String actualPlacement, double score, List<PlayerRating> players,
+                                     List<String> missingPlayers) {
+    }
+
+    private record SlotRun(ChampionsTeam replaced, SlotAccumulator accumulator) {
     }
 }

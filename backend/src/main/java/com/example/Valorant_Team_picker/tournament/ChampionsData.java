@@ -75,4 +75,11 @@ public class ChampionsData {
             throw new IllegalStateException("Group " + group + " must have seeds 1-4 exactly once");
         }
     }
+
+    public record ChampionsTeam(String tag, String name, String region, String group, int seed,
+                                List<String> players, String actualPlacement) {
+    }
+
+    private record ChampionsDataFile(String event, List<ChampionsTeam> teams) {
+    }
 }
