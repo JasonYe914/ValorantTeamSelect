@@ -1,0 +1,234 @@
+.players-page {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: 40px;
+  padding: 32px 40px 48px;
+}
+
+.players-page > * {
+  grid-column: 1 / -1;
+}
+
+.players-page > .players-title {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.players-title h1 {
+  font-size: clamp(52px, 8.2vw, 118px);
+  line-height: 1.05;
+}
+
+.players-title p {
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+/* The controls wrapper dissolves so the search box can sit beside the title. */
+.players-controls {
+  display: contents;
+}
+
+.players-controls .player-search {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  width: min(380px, 100%);
+}
+
+.players-controls .role-filters {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 22px;
+}
+
+.your-five {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 22px;
+}
+
+.your-five h2 {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.your-five ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  list-style: none;
+}
+
+.your-five li {
+  padding: 7px 12px;
+  background: var(--role-color, var(--picked));
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.players-note {
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+.players-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 40px 0;
+  font-size: 18px;
+}
+
+/* Positioned so hidden text inside the table is clipped here and can't widen the page. */
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+.players-table {
+  width: 100%;
+  min-width: 900px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.players-table thead th {
+  border-bottom: 3px solid var(--ink);
+  font-weight: 600;
+}
+
+.players-table thead th button {
+  width: 100%;
+  padding: 10px;
+  font-weight: 600;
+  text-align: inherit;
+}
+
+.players-table thead th button:focus-visible,
+.table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.players-table th:nth-child(1) { width: 19%; }
+.players-table th:nth-child(2) { width: 8%; }
+.players-table th:nth-child(3) { width: 18%; }
+.players-table th:nth-child(n + 4) { width: 8%; }
+.players-table th:nth-child(8),
+.players-table th:nth-child(9) { width: 7%; }
+.players-table th:nth-child(10) { width: 9%; }
+
+.players-table .numeric {
+  text-align: right;
+}
+
+.players-table tbody th,
+.players-table td {
+  height: 55px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.players-table tbody th {
+  font-family: var(--display-font);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.players-table .stat-rating {
+  font-weight: 700;
+}
+
+.players-table .agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.players-table .role-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.players-table tr.picked {
+  background: var(--picked);
+}
+
+.players-table .row-action {
+  text-align: right;
+}
+
+.players-table .button-small {
+  min-width: 80px;
+}
+
+.players-table tr.picked .button-small {
+  border-color: transparent;
+}
+
+.players-table tr:not(.picked) .button-small[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--disabled-text);
+}
+
+.players-page > .show-more-rows {
+  justify-self: start;
+  min-height: 50px;
+  margin-top: 28px;
+  padding: 8px 34px;
+}
+
+@media (max-width: 899px) {
+  .players-page {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 16px 32px;
+  }
+
+  .players-page > .players-title,
+  .players-controls .player-search,
+  .players-controls .role-filters,
+  .your-five {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .players-controls .player-search {
+    justify-self: stretch;
+    width: auto;
+    margin-top: 16px;
+  }
+
+  .players-controls .role-filters {
+    margin-top: 12px;
+  }
+
+  .players-controls .role-filters button {
+    padding: 0 6px;
+    min-width: 36px;
+    font-size: 15px;
+  }
+
+  .your-five {
+    justify-self: start;
+    justify-content: flex-start;
+    margin-top: 16px;
+  }
+
+  .your-five ul {
+    justify-content: flex-start;
+  }
+}
