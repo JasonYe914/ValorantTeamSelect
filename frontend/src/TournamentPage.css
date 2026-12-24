@@ -1,0 +1,316 @@
+.tournament-page {
+  flex: 1;
+  min-width: 0;
+  padding: 32px 40px 48px;
+}
+
+.tournament-page h1 {
+  font-size: clamp(44px, 7.5vw, 108px);
+  line-height: 1.02;
+}
+
+.title-odds {
+  color: var(--red);
+}
+
+.summary {
+  margin-top: 20px;
+  font-size: 20px;
+}
+
+.tournament-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  font-size: 18px;
+}
+
+.tournament-page .status-message {
+  padding: 24px 0;
+}
+
+.run-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px 30px;
+  margin-top: 26px;
+}
+
+.team-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.team-choice select {
+  width: 281px;
+  max-width: 100%;
+  height: 50px;
+  padding: 0 12px;
+  border: 1px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.run-choices {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--paper);
+}
+
+.run-choices button {
+  min-height: 48px;
+  padding: 0 16px;
+  font-weight: 600;
+}
+
+.run-choices button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.run-choices button:disabled {
+  color: #7d8891;
+}
+
+.run-controls .button-primary {
+  min-height: 48px;
+  margin-bottom: 1px;
+}
+
+.run-note {
+  margin-top: 20px;
+  font-size: 18px;
+}
+
+.tournament-page section {
+  margin-top: 44px;
+}
+
+.tournament-page h2 {
+  font-size: 48px;
+  text-transform: uppercase;
+}
+
+.section-note {
+  color: var(--muted-on-ink);
+}
+
+/* Brackets */
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
+  gap: 34px 58px;
+  margin-top: 14px;
+}
+
+.group {
+  min-width: 0;
+}
+
+.group h3 {
+  margin-bottom: 8px;
+  font-size: 26px;
+  text-transform: uppercase;
+}
+
+/* The padding leaves room for focus outlines, which a scroll area would otherwise clip. */
+.bracket-scroll,
+.odds-scroll {
+  position: relative;
+  overflow-x: auto;
+  margin: 0 -5px;
+  padding: 5px;
+}
+
+.group-canvas,
+.playoff-canvas {
+  position: relative;
+}
+
+.group-canvas {
+  min-width: 560px;
+}
+
+.playoff-canvas {
+  min-width: 1080px;
+  margin-top: 14px;
+}
+
+.bracket-scroll ul {
+  list-style: none;
+}
+
+.connectors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  fill: none;
+  stroke: #566674;
+}
+
+.connectors .mine {
+  stroke: var(--red);
+  stroke-width: 3;
+}
+
+.match {
+  position: absolute;
+  height: 66px;
+  border: 1px solid #3b4a57;
+  background: #1e2b37;
+}
+
+.match[data-match="33"].mine {
+  border-color: var(--red);
+}
+
+.match-row {
+  height: 32px;
+  padding: 0 10px;
+  overflow: hidden;
+  color: #a7b0b7;
+  font-size: 15px;
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.match-row.won {
+  color: #fff;
+  font-weight: 700;
+}
+
+.match-row.you {
+  background: var(--red);
+  color: var(--ink);
+}
+
+.group-places {
+  position: absolute;
+  top: 6px;
+  left: 69.7%;
+  width: 30.3%;
+  font-size: 17px;
+}
+
+.group-places div {
+  display: flex;
+  gap: 5px;
+}
+
+.group-places dd {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-places .you,
+.champion.you strong {
+  color: var(--red);
+}
+
+.playoff-canvas h3 {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.playoff-canvas h3 > span {
+  color: #ff6570;
+}
+
+.champion {
+  position: absolute;
+  font-weight: 700;
+}
+
+.champion strong {
+  display: block;
+  font-family: var(--display-font);
+  font-size: clamp(30px, 3.9vw, 56px);
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* Odds table */
+
+.odds-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.odds-table th,
+.odds-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-on-ink);
+}
+
+.odds-table thead th {
+  color: var(--muted-on-ink);
+  font-weight: 600;
+}
+
+.odds-table th:first-child,
+.odds-table th:nth-child(2),
+.odds-table td:first-of-type {
+  text-align: left;
+}
+
+.odds-table tbody th {
+  font-weight: 700;
+}
+
+.odds-table .title-chance {
+  font-weight: 700;
+}
+
+.odds-table .title-bar {
+  width: 15%;
+  text-align: left;
+}
+
+.title-bar span {
+  display: block;
+  min-width: 1px;
+  height: 11px;
+  background: var(--paper);
+}
+
+.odds-table tr.mine {
+  background: var(--red);
+  color: var(--ink);
+}
+
+.odds-table tr.mine .title-bar span {
+  background: var(--ink);
+}
+
+@media (max-width: 699px) {
+  .tournament-page {
+    padding: 20px 16px 32px;
+  }
+
+  .team-choice,
+  .team-choice select {
+    width: 100%;
+  }
+
+  .tournament-page h2 {
+    font-size: 36px;
+  }
+}
