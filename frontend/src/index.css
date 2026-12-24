@@ -1,14 +1,311 @@
-/* Reset + Global */
-* {
+@import "@fontsource/anton/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+
+:root {
+  --ink: #111c26;
+  --paper: #ece9e4;
+  --red: #ff4655;
+  --picked: #d9d4cc;
+  --disabled: #d2cdc5;
+  --disabled-text: #4a5159;
+  --line: #bdb8af;
+  --line-on-ink: #34414d;
+  --muted-on-ink: #b9c1c6;
+  --focus: var(--ink);
+  --display-font: "Anton", "Arial Narrow", sans-serif;
+}
+
+/* Role colours, for any element with a data-role attribute. */
+[data-role="DUELIST"] { --role-color: #e488bb; }
+[data-role="INITIATOR"] { --role-color: #eaf85a; }
+[data-role="CONTROLLER"] { --role-color: #a695c4; }
+[data-role="SENTINEL"] { --role-color: #6faee0; }
+[data-role="FLEX"],
+[data-role="UNKNOWN"] { --role-color: #dcdde1; }
+
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html, body, #root {
-  height: 100%;
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Barlow", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display-font);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+h1 {
+  text-transform: uppercase;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+button[disabled],
+button[aria-disabled="true"] {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.on-ink {
+  --focus: var(--paper);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page frame and nav */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  border: 8px solid var(--red);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 30px;
+  min-height: 61px;
+  padding: 0 40px;
+  border-bottom: 1px solid var(--line-on-ink);
+}
+
+.brand {
+  color: inherit;
+  font-family: var(--display-font);
+  font-size: 25px;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-header nav {
+  display: flex;
+}
+
+.site-header nav a {
+  padding: 10px 14px 8px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted-on-ink);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-header nav a.active {
+  border-bottom-color: var(--red);
+  color: #fff;
+}
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 8px 24px;
+  border: 2px solid currentColor;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.button-small {
+  min-height: 44px;
+  min-width: 78px;
+  padding: 6px 12px;
+  border-width: 1px;
+}
+
+/* White on red is only readable enough at 19px bold or larger. */
+.button-primary {
+  margin: 5px;
+  padding: 8px 30px;
+  border: 0;
+  background: var(--red);
+  color: #fff;
+  font-size: 19px;
+  outline: 1px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.button-primary:focus-visible {
+  outline-width: 3px;
+}
+
+.button-primary[disabled] {
+  background: var(--disabled);
+  color: var(--disabled-text);
+  outline: none;
+}
+
+.text-button {
+  padding: 4px 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Player search and role filters */
+
+.player-search label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.player-search input {
   width: 100%;
-  background-color: #ffe5e5; /* light red-pink background */
-  font-family: 'Segoe UI', sans-serif;
-  color: #333;
+  height: 50px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.player-search.tone-dark input {
+  border-color: var(--paper);
+  background: var(--paper);
+}
+
+.player-search input::placeholder {
+  color: #5c636a;
+}
+
+.role-filters {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.role-filters button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.role-filters.tone-light button {
+  padding: 0 20px;
+  min-height: 44px;
+}
+
+.role-filters.tone-light button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.role-filters.tone-dark button {
+  padding: 0 7px;
+  min-width: 38px;
+  font-size: 15px;
+}
+
+.role-filters.tone-dark button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Role marks and emblems */
+
+.role-mark {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: var(--role-color);
+  color: var(--ink);
+}
+
+.role-emblem {
+  display: block;
+  color: var(--ink);
+}
+
+/* Loading, empty and error states */
+
+.status-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 40px;
+  font-size: 18px;
+}
+
+@media (max-width: 699px) {
+  .site-header {
+    padding: 8px 16px 0;
+  }
+
+  .site-header nav {
+    width: 100%;
+    margin-left: -14px;
+  }
+
+  .status-message {
+    padding: 24px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
