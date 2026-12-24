@@ -2,12 +2,14 @@ package com.example.Valorant_Team_picker.team;
 
 import com.example.Valorant_Team_picker.Player;
 import com.example.Valorant_Team_picker.PlayerRepository;
+import com.example.Valorant_Team_picker.team.TeamScorer.PlayerRating;
 import com.example.Valorant_Team_picker.team.TeamScorer.Role;
 import com.example.Valorant_Team_picker.team.TeamScorer.StatRanges;
 import com.example.Valorant_Team_picker.team.TeamScorer.TeamScore;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +32,17 @@ public class TeamService {
     public TeamScore scoreByNames(List<String> playerNames) {
         List<Player> allPlayers = playerRepository.findAll();
         return scoreNames(playerNames, allPlayers);
+    }
+
+    public List<PlayerRating> rateAllPlayers() {
+        List<Player> allPlayers = playerRepository.findAll();
+        TeamScorer scorer = new TeamScorer(StatRanges.fromPlayers(allPlayers));
+        List<PlayerRating> ratings = new ArrayList<>();
+        for (Player player : allPlayers) {
+            ratings.add(scorer.ratePlayer(player));
+        }
+        ratings.sort(Comparator.comparingDouble(PlayerRating::rating).reversed());
+        return ratings;
     }
 
     public List<TeamScore> scoreRosters(List<List<String>> rosters) {

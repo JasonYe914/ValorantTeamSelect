@@ -2,6 +2,7 @@ package com.example.Valorant_Team_picker.tournament;
 
 import com.example.Valorant_Team_picker.team.TeamScorer.TeamScore;
 import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Milestone;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Placement;
 import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Stage;
 
 import java.util.List;
@@ -18,7 +19,22 @@ public record SimulationReport(TeamScore userTeam, double mapRatingScale, int ru
                               double expectedPlacement, Map<Milestone, Double> milestoneProbabilities) {
     }
 
-    public record FocusSlot(String replacedTag, String replacedName, String group, List<MilestonePath> milestones) {
+    public record FocusSlot(String replacedTag, String replacedName, String group, List<MilestonePath> milestones,
+                            List<TeamOdds> teamOdds, SampleRuns sampleRuns) {
+    }
+
+    public record TeamOdds(String tag, String name, String group, int seed, double score,
+                           Map<Milestone, Double> milestoneProbabilities, Map<Stage, Double> stageProbabilities) {
+    }
+
+    public record SampleRuns(SampleRun mostCommon, SampleRun winning, SampleRun random) {
+    }
+
+    public record SampleRun(int runNumber, Placement placement, String placementLabel, double placementProbability,
+                            List<PlayedSeries> series) {
+    }
+
+    public record PlayedSeries(Stage stage, String group, String winnerTag, String loserTag) {
     }
 
     public record MilestonePath(Milestone milestone, String label, double probability, double pathShare,
