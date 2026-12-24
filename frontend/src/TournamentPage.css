@@ -10,6 +10,7 @@
 }
 
 .title-odds {
+  display: inline-block;
   color: var(--red);
 }
 

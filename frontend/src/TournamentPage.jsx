@@ -151,7 +151,7 @@ function Simulation({ playerNames, replaceTag, setReplaceTag }) {
         {report ? (
           <>
             You win Champions <br />
-            <span className="title-odds">{titleChance}</span> of the time
+            <span className="title-odds wipe">{titleChance}</span> of the time
           </>
         ) : (
           "Playing Champions 2025"

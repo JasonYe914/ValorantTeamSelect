@@ -24,6 +24,8 @@ export default function PlayerPicker({
   searchRef,
   onPick,
   onCancelSwap,
+  onDragStart,
+  draggedName,
 }) {
   const [visibleCount, setVisibleCount] = useState(FIRST_PAGE);
   const matches = filterPlayers(players, search, role);
@@ -78,8 +80,13 @@ export default function PlayerPicker({
         {matches.slice(0, visibleCount).map((player) => {
           const picked = pickedNames.has(player.name);
           const action = swapPlayer ? "Swap in" : "Add";
+          const rowClass = picked ? "picked" : player.name === draggedName ? "drag-source" : undefined;
           return (
-            <li key={player.name} className={picked ? "picked" : undefined}>
+            <li
+              key={player.name}
+              className={rowClass}
+              onPointerDown={picked ? undefined : (event) => onDragStart(event, player)}
+            >
               <RoleMark role={player.role} />
               <div className="picker-player">
                 <h3>{player.name}</h3>

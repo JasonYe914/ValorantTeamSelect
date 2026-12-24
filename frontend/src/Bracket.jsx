@@ -17,7 +17,7 @@ const CARD_MIDDLE = 33;
 const BOTTOM_ROW_MIDDLE = 49;
 const MY_TAG = "YOU";
 
-function Match({ label, position, width, series, index, topRow, teams, played }) {
+function Match({ label, position, width, series, index, topRow, teams, played, justPlayed }) {
   const tags = played ? rowTags(series, index, topRow, teams) : [null, null];
   const mine = tags.includes(MY_TAG);
   return (
@@ -31,7 +31,9 @@ function Match({ label, position, width, series, index, topRow, teams, played })
       {played ? (
         tags.map((tag) => {
           const won = tag === series[index].winnerTag;
-          const classes = ["match-row", won && "won", tag === MY_TAG && "you"].filter(Boolean).join(" ");
+          const classes = ["match-row", won && "won", tag === MY_TAG && "you", justPlayed && "wipe"]
+            .filter(Boolean)
+            .join(" ");
           return (
             <p key={tag} className={classes} title={teams[tag].name}>
               {teams[tag].name}
@@ -108,6 +110,7 @@ function GroupBracket({ group, firstIndex, series, teams, round }) {
                 topRow={match.topRow && [match.topRow[0], firstIndex + match.topRow[1]]}
                 teams={teams}
                 played={isPlayed(match)}
+                justPlayed={match.round === round}
               />
             ))}
           </ul>
@@ -174,6 +177,7 @@ function Playoffs({ series, teams, stageProbabilities, round }) {
                   topRow={match.topRow}
                   teams={teams}
                   played={isPlayed(match)}
+                  justPlayed={matchesByIndex.get(match.index).round === round}
                 />
               ))}
             </ul>
@@ -181,7 +185,7 @@ function Playoffs({ series, teams, stageProbabilities, round }) {
         ))}
         {champion && (
           <p
-            className={champion === MY_TAG ? "champion you" : "champion"}
+            className={["champion", champion === MY_TAG && "you", round !== null && "wipe"].filter(Boolean).join(" ")}
             style={{ left: `${final.left}%`, width: `${PLAYOFF_CARD_WIDTH}%`, top: final.top + 76 }}
           >
             <strong>{teams[champion].name}</strong>

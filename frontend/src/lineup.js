@@ -26,6 +26,11 @@ export function useLineup() {
     setBoxes((current) => ({ ...current, [box]: null }));
   }
 
+  // Trades the two boxes, which is a plain move when one of them is empty.
+  function move(fromBox, toBox) {
+    setBoxes((current) => ({ ...current, [toBox]: current[fromBox], [fromBox]: current[toBox] }));
+  }
+
   function replaceAll(players) {
     const next = { ...EMPTY_BOXES };
     for (const player of players) {
@@ -35,7 +40,7 @@ export function useLineup() {
     setBoxes(next);
   }
 
-  return { boxes, pickedPlayers, isFull: pickedPlayers.length === BOXES.length, add, remove, replaceAll };
+  return { boxes, pickedPlayers, isFull: pickedPlayers.length === BOXES.length, add, remove, move, replaceAll };
 }
 
 export function teamScore(players) {
