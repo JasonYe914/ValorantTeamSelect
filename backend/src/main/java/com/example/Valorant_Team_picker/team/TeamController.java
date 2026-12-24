@@ -1,5 +1,6 @@
 package com.example.Valorant_Team_picker.team;
 
+import com.example.Valorant_Team_picker.team.TeamScorer.PlayerRating;
 import com.example.Valorant_Team_picker.team.TeamScorer.TeamScore;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +35,11 @@ public class TeamController {
     @GetMapping("/random")
     public TeamScore random(@RequestParam(required = false) Long seed) {
         return teamService.randomTeam(seed);
+    }
+
+    @GetMapping("/ratings")
+    public List<PlayerRating> ratings() {
+        return teamService.rateAllPlayers();
     }
 
     private void validatePlayerNames(List<String> playerNames) {

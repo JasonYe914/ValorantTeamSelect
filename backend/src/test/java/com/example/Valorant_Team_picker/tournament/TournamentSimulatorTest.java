@@ -90,6 +90,27 @@ class TournamentSimulatorTest {
         assertThat(grandFinal.loser().tag()).isEqualTo("FNC");
     }
 
+    @Test
+    void seriesAreAlwaysPlayedInTheSameStageOrder() {
+        TournamentResult result = new TournamentSimulator(higherScoreWins()).run(buildGroups());
+
+        List<String> order = new ArrayList<>();
+        for (SeriesResult series : result.series()) {
+            order.add(series.stageLabel());
+        }
+        List<String> expected = new ArrayList<>();
+        for (String group : List.of("A", "B", "C", "D")) {
+            for (String stage : List.of("Opening", "Opening", "Winners", "Elimination", "Decider")) {
+                expected.add("Group " + group + " " + stage);
+            }
+        }
+        expected.addAll(List.of(
+                "Upper Quarterfinal", "Upper Quarterfinal", "Upper Quarterfinal", "Upper Quarterfinal",
+                "Lower Round 1", "Lower Round 1", "Upper Semifinal", "Upper Semifinal",
+                "Lower Round 2", "Lower Round 2", "Upper Final", "Lower Round 3", "Lower Final", "Grand Final"));
+        assertThat(order).isEqualTo(expected);
+    }
+
     private SeriesResolver higherScoreWins() {
         return (first, second, format) -> first.score() > second.score() ? first : second;
     }

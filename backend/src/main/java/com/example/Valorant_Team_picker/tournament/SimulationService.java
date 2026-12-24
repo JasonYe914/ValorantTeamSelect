@@ -11,9 +11,16 @@ import com.example.Valorant_Team_picker.tournament.SimulationReport.FocusSlot;
 import com.example.Valorant_Team_picker.tournament.SimulationReport.HeadToHead;
 import com.example.Valorant_Team_picker.tournament.SimulationReport.MilestonePath;
 import com.example.Valorant_Team_picker.tournament.SimulationReport.PathStep;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.PlayedSeries;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.SampleRun;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.SampleRuns;
 import com.example.Valorant_Team_picker.tournament.SimulationReport.SlotSummary;
+import com.example.Valorant_Team_picker.tournament.SimulationReport.TeamOdds;
 import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Milestone;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Placement;
 import com.example.Valorant_Team_picker.tournament.TournamentSimulator.SeriesResult;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.Stage;
+import com.example.Valorant_Team_picker.tournament.TournamentSimulator.TournamentResult;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -23,12 +30,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
@@ -104,7 +113,7 @@ public class SimulationService {
         for (SlotRun slotRun : slotRuns) {
             slots.add(toSlotSummary(slotRun));
         }
-        FocusSlot focus = buildFocusSlot(slotRuns.get(0), user, model, runs);
+        FocusSlot focus = buildFocusSlot(slotRuns.get(0), user, realContenders, model, runs);
         return new SimulationReport(userTeam, mapRatingScale, runs, seed, headToHead, slots, focus);
     }
 
@@ -201,7 +210,7 @@ public class SimulationService {
         SplittableRandom random = new SplittableRandom(slotSeed);
         Map<String, List<Contender>> groups = buildGroups(replaced.tag(), user, realContenders);
         SlotAccumulator accumulator = runTournaments(groups, model.randomResolver(random), runs);
-        return new SlotRun(replaced, accumulator);
+        return new SlotRun(replaced, slotSeed, accumulator);
     }
 
     private SlotRun awaitSlot(Future<SlotRun> pendingSlot) {
@@ -248,22 +257,104 @@ public class SimulationService {
     }
 
     private SlotSummary toSlotSummary(SlotRun slotRun) {
-        Map<Milestone, Double> probabilities = new EnumMap<>(Milestone.class);
-        for (Milestone milestone : Milestone.values()) {
-            probabilities.put(milestone, slotRun.accumulator().probability(milestone));
-        }
         ChampionsTeam replaced = slotRun.replaced();
         return new SlotSummary(replaced.tag(), replaced.name(), replaced.group(), replaced.seed(),
-                slotRun.accumulator().expectedPlacement(), probabilities);
+                slotRun.accumulator().expectedPlacement(),
+                milestoneProbabilities(slotRun.accumulator(), USER_TAG));
     }
 
-    private FocusSlot buildFocusSlot(SlotRun focusRun, Contender user, MatchModel model, int runs) {
+    private Map<Milestone, Double> milestoneProbabilities(SlotAccumulator accumulator, String tag) {
+        Map<Milestone, Double> probabilities = new EnumMap<>(Milestone.class);
+        for (Milestone milestone : Milestone.values()) {
+            probabilities.put(milestone, accumulator.probability(tag, milestone));
+        }
+        return probabilities;
+    }
+
+    private FocusSlot buildFocusSlot(SlotRun focusRun, Contender user, Map<String, Contender> realContenders,
+                                     MatchModel model, int runs) {
         List<MilestonePath> milestones = new ArrayList<>();
         for (Milestone milestone : Milestone.values()) {
             milestones.add(buildMilestonePath(milestone, focusRun.accumulator(), user, model, runs));
         }
         ChampionsTeam replaced = focusRun.replaced();
-        return new FocusSlot(replaced.tag(), replaced.name(), replaced.group(), milestones);
+        return new FocusSlot(replaced.tag(), replaced.name(), replaced.group(), milestones,
+                buildTeamOdds(focusRun, user, realContenders),
+                buildSampleRuns(focusRun, user, realContenders, model, runs));
+    }
+
+    private List<TeamOdds> buildTeamOdds(SlotRun focusRun, Contender user, Map<String, Contender> realContenders) {
+        SlotAccumulator accumulator = focusRun.accumulator();
+        List<TeamOdds> odds = new ArrayList<>();
+        for (ChampionsTeam team : championsData.teams()) {
+            boolean replaced = team.tag().equals(focusRun.replaced().tag());
+            Contender contender = replaced ? user : realContenders.get(team.tag());
+            Map<Stage, Double> stageProbabilities = new EnumMap<>(Stage.class);
+            for (Stage stage : Stage.values()) {
+                stageProbabilities.put(stage, accumulator.stageProbability(contender.tag(), stage));
+            }
+            odds.add(new TeamOdds(contender.tag(), contender.name(), team.group(), team.seed(), contender.score(),
+                    milestoneProbabilities(accumulator, contender.tag()), stageProbabilities));
+        }
+        odds.sort(bestOddsFirst());
+        return odds;
+    }
+
+    private Comparator<TeamOdds> bestOddsFirst() {
+        Comparator<TeamOdds> worstFirst =
+                Comparator.comparingDouble((TeamOdds odds) -> odds.milestoneProbabilities().get(Milestone.CHAMPION))
+                        .thenComparingDouble(odds -> odds.milestoneProbabilities().get(Milestone.GRAND_FINAL))
+                        .thenComparingDouble(odds -> odds.milestoneProbabilities().get(Milestone.TOP_4))
+                        .thenComparingDouble(odds -> odds.milestoneProbabilities().get(Milestone.PLAYOFFS));
+        return worstFirst.reversed();
+    }
+
+    // The accumulator only keeps run numbers, so the slot is played again from its seed to get those runs back.
+    private SampleRuns buildSampleRuns(SlotRun focusRun, Contender user, Map<String, Contender> realContenders,
+                                       MatchModel model, int runs) {
+        SlotAccumulator accumulator = focusRun.accumulator();
+        int mostCommonRun = accumulator.mostCommonRunNumber();
+        OptionalInt winningRun = accumulator.firstWinningRun();
+        // Split off a separate stream so that drawing this number leaves the simulated runs unchanged.
+        int randomRun = new SplittableRandom(focusRun.slotSeed()).split().nextInt(runs) + 1;
+
+        Set<Integer> wantedRuns = new HashSet<>(List.of(mostCommonRun, randomRun));
+        winningRun.ifPresent(wantedRuns::add);
+        Map<String, List<Contender>> groups = buildGroups(focusRun.replaced().tag(), user, realContenders);
+        Map<Integer, TournamentResult> results = replayRuns(groups, focusRun.slotSeed(), model, wantedRuns);
+
+        SampleRun winning = winningRun.isPresent()
+                ? toSampleRun(winningRun.getAsInt(), results, accumulator)
+                : null;
+        return new SampleRuns(toSampleRun(mostCommonRun, results, accumulator), winning,
+                toSampleRun(randomRun, results, accumulator));
+    }
+
+    private Map<Integer, TournamentResult> replayRuns(Map<String, List<Contender>> groups, long slotSeed,
+                                                      MatchModel model, Set<Integer> wantedRuns) {
+        TournamentSimulator simulator =
+                new TournamentSimulator(model.randomResolver(new SplittableRandom(slotSeed)));
+        Map<Integer, TournamentResult> results = new HashMap<>();
+        for (int runNumber = 1; results.size() < wantedRuns.size(); runNumber++) {
+            TournamentResult result = simulator.run(groups);
+            if (wantedRuns.contains(runNumber)) {
+                results.put(runNumber, result);
+            }
+        }
+        return results;
+    }
+
+    private SampleRun toSampleRun(int runNumber, Map<Integer, TournamentResult> results,
+                                  SlotAccumulator accumulator) {
+        TournamentResult result = results.get(runNumber);
+        Placement placement = result.placementsByTag().get(USER_TAG);
+        List<PlayedSeries> playedSeries = new ArrayList<>();
+        for (SeriesResult series : result.series()) {
+            playedSeries.add(new PlayedSeries(series.stage(), series.group(),
+                    series.winner().tag(), series.loser().tag()));
+        }
+        return new SampleRun(runNumber, placement, placement.label(),
+                accumulator.placementProbability(placement), playedSeries);
     }
 
     private MilestonePath buildMilestonePath(Milestone milestone, SlotAccumulator accumulator,
@@ -310,6 +401,6 @@ public class SimulationService {
                                      List<String> missingPlayers) {
     }
 
-    private record SlotRun(ChampionsTeam replaced, SlotAccumulator accumulator) {
+    private record SlotRun(ChampionsTeam replaced, long slotSeed, SlotAccumulator accumulator) {
     }
 }

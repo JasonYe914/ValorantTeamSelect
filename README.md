@@ -2,14 +2,18 @@
 
 This website is based on the team selection feature in Fifa. It gets valorant players from the database and allows the user to make their "perfect" Valorant team
 
-The app has a React single-page frontend and a Spring Boot REST backend backed by PostgreSQL. You search for professional Valorant players by name, team, agent, ACS or K/D, then add up to five of them to a "fantasy team". A second page lists every player in the database with their key stats.
+The app has a React single-page frontend and a Spring Boot REST backend backed by PostgreSQL. You pick five professional Valorant players, compare every player's stats, and then play your five through a simulation of VALORANT Champions 2025.
 
 ## Features
 
-- Search players by one field at a time: name, team, agent, ACS, or KD (dropdown on the Team Selection page; press Enter or click Search).
-- Build a fantasy team of up to 5 players ("Team full!" alert after that), and remove players from it. A "Team is ready!" message appears at 5 players. The team lives in browser state only and is not saved.
-- "Player Stats" page: a table of all players (name, team, agent, ACS, KD).
-- REST API (`/api/v1/vl`) to search, create, update and delete players.
+- **Team** (`/`): five boxes (Duelist, Initiator, Controller, Sentinel, Flex) with each player's rating and stats, Swap and Remove, the team score, a random five, and a player list you can search by name, team or agent, filter by role, and read each player's effect on the team score from.
+- **Players** (`/players`): a sortable stats table with the same search and filters. Players can be added from here.
+- **Tournament** (`/tournament`): needs five players. Pick which Champions 2025 team yours replaces and see your title chance over 10,000 simulated runs, a full bracket for one run (with round-by-round playback), and every team's odds.
+  - *Most common run*: your team's most frequent final placement, then the most frequent path (your own matches: stage, opponent and result) within that placement, then the earliest such run.
+  - *A run you win*: the earliest run where your team is champion. Disabled if there is none.
+  - *Random run*: one run number drawn for each simulation.
+- The lineup is shared between the pages. It lives in browser memory only and is lost on refresh.
+- REST API to search, create, update and delete players, rate and score them, and simulate the tournament.
 - CORS configured for the Vite dev server (`http://localhost:5173`).
 
 ## Tech stack
@@ -19,6 +23,7 @@ The app has a React single-page frontend and a Spring Boot REST backend backed b
 | Frontend | React, React DOM | ^18.2.0 |
 | Frontend | React Router DOM | ^6.30.1 |
 | Frontend | Vite (+ `@vitejs/plugin-react`) | ^7.1.2 (+ ^5.0.0) |
+| Frontend | Fonts: `@fontsource/anton`, `@fontsource/barlow` | 5.3.1 |
 | Frontend | ESLint | ^9.33.0 |
 | Backend | Spring Boot (Web, Data JPA) | 3.5.5 |
 | Backend | Java | 24 |
@@ -36,9 +41,19 @@ ValorantTeamSelect/
 │   ├── eslint.config.js
 │   └── src/
 │       ├── main.jsx              app entry point
-│       ├── App.jsx               nav bar and routes (/ and /stats)
-│       ├── SearchPage.jsx        search + fantasy team builder
-│       └── PlayerStatsPage.jsx   table of all players
+│       ├── App.jsx               nav bar, routes, shared player load and lineup
+│       ├── index.css             shared colours, fonts, buttons and filters
+│       ├── api.js                API base URL and requests
+│       ├── players.js            player loading, filtering and formatting
+│       ├── lineup.js             the five boxes and the team score
+│       ├── tournament.js         bracket layout and percentages
+│       ├── SharedControls.jsx    search, role filters, status messages
+│       ├── RoleEmblem.jsx        role emblems
+│       ├── TeamPage.jsx          Team screen (with TeamPage.css)
+│       ├── PlayerPicker.jsx      player list on the Team screen
+│       ├── PlayersPage.jsx       Players screen (with PlayersPage.css)
+│       ├── TournamentPage.jsx    Tournament screen (with TournamentPage.css)
+│       └── Bracket.jsx           group and playoff brackets
 └── backend/                      Spring Boot API
     ├── pom.xml
     ├── mvnw, mvnw.cmd            Maven wrapper (Unix / Windows)
@@ -49,12 +64,14 @@ ValorantTeamSelect/
         │   ├── PlayerRepository.java                Spring Data repository
         │   ├── PlayerService.java                   search/CRUD logic
         │   ├── PlayerController.java                REST endpoints
-        │   └── WebConfig.java                       CORS configuration
+        │   ├── WebConfig.java                       CORS configuration
+        │   ├── team/                                ratings, team score, random team
+        │   └── tournament/                          Champions 2025 simulation
         ├── main/resources/
         │   ├── application-example.properties       config template (committed)
-        │   └── application.properties               your real config (git-ignored)
-        └── test/java/com/example/Valorant_Team_picker/
-            └── ValorantTeamPickerApplicationTests.java
+        │   ├── application.properties               your real config (git-ignored)
+        │   └── champions2025.json                   real teams and their players
+        └── test/java/com/example/Valorant_Team_picker/   unit tests and a context test
 ```
 
 ## Prerequisites
@@ -154,7 +171,7 @@ npm run dev
 
 ### 6. Open the app
 
-Go to http://localhost:5173. Routes: `/` (Team Selection) and `/stats` (Player Stats).
+Go to http://localhost:5173. Routes: `/` (Team), `/players` (Players) and `/tournament` (Tournament).
 
 ## API reference
 
@@ -174,6 +191,8 @@ Optional query parameters: `name`, `team`, `agent` (text), `acs`, `kd` (numbers)
 - `name`, `team`, `agent`: match when equal to the stored value, or when the stored value lowercased equals the given text (so pass lowercase for a case-insensitive match). These are exact matches, not substring matches.
 - `acs`, `kd`: players whose value is greater than or equal to the number given.
 
+`kast`, `hs` and `cl` are fractions (`0.75` means 75%). Stats can be `null`.
+
 ```bash
 curl "http://localhost:7070/api/v1/vl/search?team=Sentinels"
 curl "http://localhost:7070/api/v1/vl/search?kd=1.2"
@@ -184,8 +203,8 @@ curl "http://localhost:7070/api/v1/vl/search?kd=1.2"
   {
     "name": "PlayerName", "team": "TeamName", "agent": "jett",
     "rnd": 300, "r": 1.15, "acs": 245.3, "kd": 1.2, "kast": 0.75,
-    "adr": 155.1, "kpr": 0.8, "fkpr": 0.15, "fdpr": 0.1, "hs": 25.0,
-    "cl": 15.0, "kmax": 30.0, "k": 240, "a": 90, "d": 200, "fk": 45, "fd": 30
+    "adr": 155.1, "kpr": 0.8, "fkpr": 0.15, "fdpr": 0.1, "hs": 0.25,
+    "cl": 0.15, "kmax": 30.0, "k": 240, "a": 90, "d": 200, "fk": 45, "fd": 30
   }
 ]
 ```
@@ -232,6 +251,7 @@ curl -X DELETE http://localhost:7070/api/v1/vl/NewPlayer
 | --- | --- | --- |
 | POST | `/api/v1/team/score` | Score a team of 1 to 5 players by name |
 | GET | `/api/v1/team/random` | Generate a random team (optional `seed`) and score it |
+| GET | `/api/v1/team/ratings` | Role and rating of every player, highest rating first |
 | GET | `/api/v1/tournament/champions-2025/teams` | Score the 16 real Champions 2025 teams |
 | POST | `/api/v1/tournament/champions-2025/simulate` | Simulate Champions 2025 with your team |
 
@@ -246,6 +266,9 @@ curl -X POST http://localhost:7070/api/v1/team/score \
 curl "http://localhost:7070/api/v1/team/random?seed=42"
 # same shape as the score response, with 5 players covering all four roles
 
+curl http://localhost:7070/api/v1/team/ratings
+# [{"name":"Meiy","team":"DFM","agent":"Yoru","role":"DUELIST","rating":85.7}, ...]
+
 curl http://localhost:7070/api/v1/tournament/champions-2025/teams
 # [{"tag":"PRX","name":"Paper Rex","group":"A","seed":1,"actualPlacement":"4th","score":63.38,"players":[...],"missingPlayers":[]}, ...]
 
@@ -256,6 +279,11 @@ curl -X POST http://localhost:7070/api/v1/tournament/champions-2025/simulate \
 ```
 
 Simulate body: `playerNames` (exactly 5 distinct names, required), `replaceTeam` (a team tag; omit to try your team in all 16 slots), `runs` (100 to 50000), `seed` (for repeatable results). Invalid input returns `400`.
+
+`focus` describes one slot: the replaced team, or your best slot when `replaceTeam` is omitted. Besides `replacedTag`, `replacedName`, `group` and `milestones`, it has:
+
+- `teamOdds`: 16 rows (`tag`, `name`, `group`, `seed`, `score`, `milestoneProbabilities`, `stageProbabilities`). Your team has tag `YOU`. `stageProbabilities` is the share of runs in which the team played each of the 12 stages.
+- `sampleRuns`: `mostCommon`, `winning` (`null` if your team never won) and `random`, each with `runNumber`, `placement`, `placementLabel`, `placementProbability` and `series`: all 34 matches in play order as `stage`, `group` (`null` in the playoffs), `winnerTag` and `loserTag`. Matches have no map scores. See Features for how the three runs are chosen.
 
 ## Scoring
 
@@ -292,7 +320,7 @@ The player names for the real teams come from `backend/src/main/resources/champi
 ## Running tests and lint
 
 ```bash
-# Backend (from backend/). The single test is a Spring context test and needs the database to be reachable.
+# Backend (from backend/). 31 tests in 7 classes. The Spring context test needs the database to be reachable.
 ./mvnw test
 
 # Frontend (from frontend/). There are lint and build checks only, no unit tests.
@@ -317,8 +345,7 @@ Make sure `application.properties` exists before packaging. The database must al
 
 - Backend port: `7070` (`server.port`). Frontend dev server: `5173` (Vite default).
 - CORS: `backend/src/main/java/com/example/Valorant_Team_picker/WebConfig.java` allows only origin `http://localhost:5173` for `/api/**` with methods GET, POST, PUT, DELETE. If you serve the frontend from another origin, update it there.
-- The API URL is hardcoded as `const API_BASE = "http://localhost:7070/api/v1/vl";` in `frontend/src/SearchPage.jsx` (line 2) and `frontend/src/PlayerStatsPage.jsx` (line 4). Change both if you change the backend host or port.
-- Known quirk: the frontend uses `player.id` as a React key and in the duplicate/remove checks, but the API returns no `id` field (the identifier is `name`).
+- The API base URL is set in one place, `API_BASE` in `frontend/src/api.js`. Change it if you change the backend host or port.
 
 ## Troubleshooting
 
