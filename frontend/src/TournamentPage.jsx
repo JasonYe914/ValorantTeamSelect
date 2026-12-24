@@ -120,6 +120,7 @@ function Simulation({ playerNames }) {
   }, [round]);
 
   function changeTeam(tag) {
+    setError("");
     setRound(null);
     setRunChoice("mostCommon");
     setReplaceTag(tag);
@@ -143,13 +144,19 @@ function Simulation({ playerNames }) {
     Object.fromEntries(
       focus.teamOdds.map((odds) => [odds.tag, { name: odds.tag === MY_TAG ? "Your five" : odds.name, seed: odds.seed }])
     );
-  const titleChance = report ? formatChance(report.slots[0].milestoneProbabilities.CHAMPION) : "–";
+  const titleChance = report && formatChance(report.slots[0].milestoneProbabilities.CHAMPION);
 
   return (
     <div className="tournament-page on-ink" ref={pageRef}>
       <h1>
-        You win Champions <br />
-        <span className="title-odds">{titleChance}</span> of the time
+        {report ? (
+          <>
+            You win Champions <br />
+            <span className="title-odds">{titleChance}</span> of the time
+          </>
+        ) : (
+          "Playing Champions 2025"
+        )}
       </h1>
       {report && (
         <p className="summary">
@@ -189,13 +196,19 @@ function Simulation({ playerNames }) {
                   );
                 })}
               </div>
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={() => setRound(round === null ? 1 : null)}
-              >
-                {round === null ? "Watch it play out" : "Skip to the end"}
-              </button>
+              <div className="play-slot">
+                {/* Holds the button's place while it floats during playback. */}
+                <span className="button button-primary" aria-hidden="true">
+                  Watch it play out
+                </span>
+                <button
+                  type="button"
+                  className={round === null ? "button button-primary" : "button button-primary floating"}
+                  onClick={() => setRound(round === null ? 1 : null)}
+                >
+                  {round === null ? "Watch it play out" : "Skip to the end"}
+                </button>
+              </div>
             </>
           )}
         </div>

@@ -82,6 +82,26 @@
   margin-bottom: 1px;
 }
 
+.play-slot {
+  display: grid;
+}
+
+.play-slot > * {
+  grid-area: 1 / 1;
+}
+
+.play-slot > span {
+  visibility: hidden;
+}
+
+/* Stays in reach while playback scrolls the page. */
+.play-slot > .floating {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1;
+}
+
 .run-note {
   margin-top: 20px;
   font-size: 18px;
@@ -161,6 +181,8 @@
 
 .match {
   position: absolute;
+  /* Room under a match scrolled into view, so the floating button does not cover it. */
+  scroll-margin-bottom: 96px;
   height: 66px;
   border: 1px solid #3b4a57;
   background: #1e2b37;
