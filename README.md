@@ -6,7 +6,7 @@ The app has a React single-page frontend and a Spring Boot REST backend backed b
 
 ## Features
 
-- **Team** (`/`): five boxes (Duelist, Initiator, Controller, Sentinel, Flex) with each player's rating and stats, Swap and Remove, the team score, a random five, and a player list you can search by name, team or agent, filter by role, and read each player's effect on the team score from.
+- **Team** (`/`): five boxes (Duelist, Initiator, Controller, Sentinel, Flex) with each player's rating and stats, Swap and Remove, the team score, a random five, drag and drop into the boxes with a mouse on wide screens, and a player list you can search by name, team or agent, filter by role, and read each player's effect on the team score from.
 - **Players** (`/players`): a sortable stats table with the same search and filters. Players can be added from here.
 - **Tournament** (`/tournament`): needs five players. Pick which Champions 2025 team yours replaces and see your title chance over 10,000 simulated runs, a full bracket for one run (with round-by-round playback), and every team's odds.
   - *Most common run*: your team's most frequent final placement, then the most frequent path (your own matches: stage, opponent and result) within that placement, then the earliest such run.

@@ -42,6 +42,7 @@ export default function PlayersPage({ players, lineup }) {
   const [sort, setSort] = useState({ key: "rating", direction: "descending" });
   const [visibleCount, setVisibleCount] = useState(FIRST_PAGE);
   const [announcement, setAnnouncement] = useState("");
+  const [addedBox, setAddedBox] = useState(null);
 
   const matches = sortPlayers(filterPlayers(players, search, role), sort);
   const pickedNames = new Set(lineup.pickedPlayers.map((player) => player.name));
@@ -65,7 +66,9 @@ export default function PlayersPage({ players, lineup }) {
 
   function addPlayer(player) {
     const box = lineup.add(player);
-    if (box) setAnnouncement(`${player.name} added to ${ROLE_LABELS[box]}.`);
+    if (!box) return;
+    setAddedBox(box);
+    setAnnouncement(`${player.name} added to ${ROLE_LABELS[box]}.`);
   }
 
   return (
@@ -90,7 +93,7 @@ export default function PlayersPage({ players, lineup }) {
             {BOXES.map((box) => {
               const player = lineup.boxes[box];
               return (
-                <li key={box} data-role={player ? box : undefined}>
+                <li key={box} className={addedBox === box ? "snap" : undefined} data-role={player ? box : undefined}>
                   <span className="visually-hidden">{ROLE_LABELS[box]}: </span>
                   {player ? player.name : "Empty"}
                 </li>

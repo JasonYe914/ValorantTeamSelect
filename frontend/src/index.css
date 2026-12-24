@@ -15,6 +15,10 @@
   --muted-on-ink: #b9c1c6;
   --focus: var(--ink);
   --display-font: "Anton", "Arial Narrow", sans-serif;
+  --press-time: 80ms;
+  --snap-time: 140ms;
+  --wipe-time: 180ms;
+  --snap-ease: cubic-bezier(0.1, 0.8, 0.2, 1);
 }
 
 /* Role colours, for any element with a data-role attribute. */
@@ -78,6 +82,31 @@ button[aria-disabled="true"] {
   outline-offset: 2px;
 }
 
+/* Motion: snap for something placed or changed, wipe for a result being revealed. */
+
+@keyframes snap {
+  from {
+    transform: translate(var(--snap-x, 0px), var(--snap-y, 0px)) scale(1.06);
+  }
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.snap {
+  animation: snap var(--snap-time) var(--snap-ease);
+}
+
+.wipe {
+  animation: wipe var(--wipe-time) var(--snap-ease);
+}
+
 .on-ink {
   --focus: var(--paper);
   background: var(--ink);
@@ -133,17 +162,34 @@ main {
 }
 
 .site-header nav a {
-  padding: 10px 14px 8px;
-  border-bottom: 3px solid transparent;
+  position: relative;
+  padding: 10px 14px 11px;
   color: var(--muted-on-ink);
   font-size: 17px;
   font-weight: 600;
   text-decoration: none;
 }
 
+.site-header nav a::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
 .site-header nav a.active {
-  border-bottom-color: var(--red);
   color: #fff;
+}
+
+/* The transition is only on the active link, so the old underline goes at once. */
+.site-header nav a.active::after {
+  transform: scaleX(1);
+  transition: transform var(--snap-time) var(--snap-ease);
 }
 
 /* Buttons */
@@ -159,6 +205,16 @@ main {
   text-align: center;
   text-decoration: none;
   color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: transform var(--press-time);
+  }
+
+  .button:active:not([disabled], [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
 }
 
 .button-small {

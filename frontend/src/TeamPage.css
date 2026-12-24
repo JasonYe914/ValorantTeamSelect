@@ -244,6 +244,67 @@
   margin-top: 20px;
 }
 
+/* Dragging */
+
+.box-card.drag-source,
+.player-picker li.drag-source {
+  opacity: 0.4;
+}
+
+.box-card.drop-target {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.drag-preview {
+  position: fixed;
+  top: -22px;
+  left: -22px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding-right: 14px;
+  border: 2px solid var(--ink);
+  background: var(--role-color);
+  color: var(--ink);
+  font-family: var(--display-font);
+  font-size: 22px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Fits inside the border, so the mark stays centred on the pointer. */
+.drag-preview .role-mark {
+  width: 40px;
+  height: 40px;
+}
+
+@media (min-width: 1200px) {
+  /* Keeps the boxes in reach of a long list. 860px is this column without an error message, and
+     going past -180px would cut off the top of the cards. */
+  .team-main {
+    position: sticky;
+    top: clamp(-180px, calc(100vh - 860px), 0px);
+    align-self: start;
+  }
+
+  .player-picker li:not(.picked),
+  .box-card:not(.box-empty) {
+    cursor: grab;
+    user-select: none;
+  }
+
+  body:has(.drag-preview) * {
+    cursor: grabbing !important;
+  }
+}
+
+.team-score-value.snap {
+  transform-origin: left;
+}
+
 @media (max-width: 1399px) {
   .team-page {
     grid-template-columns: minmax(0, 1fr) 360px;

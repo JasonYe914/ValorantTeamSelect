@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import PlayerPicker from "./PlayerPicker";
-import { RoleEmblem } from "./RoleEmblem";
+import { RoleEmblem, RoleMark } from "./RoleEmblem";
 import { StatusMessage } from "./SharedControls";
 import { fetchRandomTeam } from "./api";
 import { ROLES, ROLE_LABELS, formatDecimal, formatPercent, formatWhole } from "./players";
@@ -15,6 +15,10 @@ const PICK_LABELS = {
   SENTINEL: "Pick a sentinel",
   FLEX: "Pick any role",
 };
+
+const DRAG_THRESHOLD = 5;
+const SNAP_PULL_LIMIT = 24;
+const NO_PULL = { x: 0, y: 0 };
 
 const listFormat = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
@@ -33,16 +37,109 @@ function describeRoles(pickedPlayers) {
     : `You still need ${listFormat.format(names)}. ${toGo} to go.`;
 }
 
-function FilledBox({ box, player, onSwap, onRemove }) {
+function boxElementAt(x, y) {
+  return document.elementFromPoint(x, y)?.closest("[data-box]");
+}
+
+// Where the snap starts from: towards the drop point, but never far from the card.
+function pullTowards(card, x, y) {
+  const { left, top, width, height } = card.getBoundingClientRect();
+  const limit = (distance) => Math.max(-SNAP_PULL_LIMIT, Math.min(SNAP_PULL_LIMIT, distance));
+  return { x: limit(x - (left + width / 2)), y: limit(y - (top + height / 2)) };
+}
+
+// Mouse dragging of a player onto a box, from the list (fromBox is null) or from another box.
+function useBoxDrag(onDrop) {
+  const [drag, setDrag] = useState(null);
+  // The pointer position goes straight to the preview element, so moving does not re-render the page.
+  const previewRef = useRef(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const latestOnDrop = useRef(onDrop);
+  const stopDrag = useRef(null);
+
+  function placePreview() {
+    const { x, y } = pointer.current;
+    if (previewRef.current) previewRef.current.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  // The lineup can change mid-drag, so the drop has to use the handler from the latest render.
+  useLayoutEffect(() => {
+    latestOnDrop.current = onDrop;
+  });
+  useLayoutEffect(placePreview, [drag?.player]);
+  useEffect(() => () => stopDrag.current?.(), []);
+
+  function startDrag(event, player, fromBox = null) {
+    if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest("button")) return;
+    // Narrower than this, the boxes are not beside the list.
+    if (!window.matchMedia("(min-width: 1200px)").matches) return;
+    stopDrag.current?.();
+
+    const start = { x: event.clientX, y: event.clientY };
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    let dragging = false;
+    let overBox = null;
+
+    function stop() {
+      listeners.abort();
+      setDrag(null);
+    }
+
+    function showBoxUnderPointer() {
+      const box = boxElementAt(pointer.current.x, pointer.current.y)?.dataset.box ?? null;
+      if (dragging && box === overBox) return;
+      dragging = true;
+      overBox = box;
+      setDrag({ player, fromBox, overBox });
+    }
+
+    function handleMove({ clientX: x, clientY: y, buttons }) {
+      if (!(buttons & 1)) return stop();
+      if (!dragging && Math.hypot(x - start.x, y - start.y) < DRAG_THRESHOLD) return;
+      pointer.current = { x, y };
+      placePreview();
+      showBoxUnderPointer();
+    }
+
+    function handleRelease({ clientX: x, clientY: y, button }) {
+      if (button !== 0) return;
+      stop();
+      const target = dragging && boxElementAt(x, y);
+      if (!target) return;
+      const pull = pullTowards(target.querySelector(".box-card"), x, y);
+      latestOnDrop.current({ player, fromBox, toBox: target.dataset.box, pull });
+    }
+
+    window.addEventListener("pointermove", handleMove, { signal });
+    window.addEventListener("pointerup", handleRelease, { signal });
+    // The wheel can move another box under a still pointer.
+    window.addEventListener("scroll", () => dragging && showBoxUnderPointer(), { signal });
+    window.addEventListener("pointercancel", stop, { signal });
+    window.addEventListener("blur", stop, { signal });
+    window.addEventListener("keydown", (keyEvent) => keyEvent.key === "Escape" && stop(), { signal });
+    stopDrag.current = stop;
+  }
+
+  return { drag, startDrag, previewRef };
+}
+
+function FilledBox({ box, player, pull, isDragSource, isDropTarget, onDragStart, onSwap, onRemove }) {
   const stats = [
     ["ACS", formatWhole(player.acs)],
     ["K/D", formatDecimal(player.kd)],
     ["KAST", formatPercent(player.kast)],
     ["HS", formatPercent(player.hs)],
   ];
+  const cardClasses = ["box-card", pull && "snap", isDragSource && "drag-source", isDropTarget && "drop-target"];
   return (
-    <li className="team-box">
-      <div className="box-card" data-role={box}>
+    <li className="team-box" data-box={box}>
+      <div
+        className={cardClasses.filter(Boolean).join(" ")}
+        data-role={box}
+        style={pull && { "--snap-x": `${pull.x}px`, "--snap-y": `${pull.y}px` }}
+        onPointerDown={onDragStart}
+      >
         <h2 className="box-label">{ROLE_LABELS[box]}</h2>
         <RoleEmblem role={player.role} />
         <div className="box-player">
@@ -76,10 +173,10 @@ function FilledBox({ box, player, onSwap, onRemove }) {
   );
 }
 
-function EmptyBox({ box, onPick, autoFocus }) {
+function EmptyBox({ box, isDropTarget, onPick, autoFocus }) {
   return (
-    <li className="team-box">
-      <div className="box-card box-empty">
+    <li className="team-box" data-box={box}>
+      <div className={isDropTarget ? "box-card box-empty drop-target" : "box-card box-empty"}>
         <h2 className="box-label">{ROLE_LABELS[box]}</h2>
         <RoleEmblem role={box} />
         <button type="button" className="button" autoFocus={autoFocus} onClick={onPick}>
@@ -97,12 +194,20 @@ export default function TeamPage({ players, lineup }) {
   const [removedBox, setRemovedBox] = useState(null);
   const [announcement, setAnnouncement] = useState("");
   const [randomState, setRandomState] = useState({ loading: false, error: "" });
+  // Null on arrival, then the boxes that just received a player, each with the offset its snap starts from.
+  const [landed, setLanded] = useState(null);
+  const [randomCount, setRandomCount] = useState(0);
   const searchRef = useRef(null);
   const randomRequest = useRef(null);
 
   const { boxes, pickedPlayers, isFull } = lineup;
   const swapPlayer = swapBox ? boxes[swapBox] : null;
   const score = teamScore(pickedPlayers);
+  const scoreText = score === null ? "–" : score.toFixed(1);
+  const [arrivalScore] = useState(scoreText);
+  const [scoreHasChanged, setScoreHasChanged] = useState(false);
+  if (!scoreHasChanged && scoreText !== arrivalScore) setScoreHasChanged(true);
+  const { drag, startDrag, previewRef } = useBoxDrag(dropPlayer);
 
   useEffect(() => () => randomRequest.current?.abort(), []);
 
@@ -123,21 +228,46 @@ export default function TeamPage({ players, lineup }) {
     searchRef.current.focus();
   }
 
-  function pickPlayer(player) {
-    const box = lineup.add(player, swapPlayer ? swapBox : undefined);
-    if (!box) return;
-    setAnnouncement(
-      swapPlayer
-        ? `${player.name} swapped in for ${swapPlayer.name}.`
-        : `${player.name} added to ${ROLE_LABELS[box]}.`
-    );
+  function finishChange(landedBoxes) {
+    setLanded(landedBoxes);
     setSwapBox(null);
     setRemovedBox(null);
+  }
+
+  // Without a box, the player goes to the free box that suits them.
+  function placePlayer(player, box, pull = NO_PULL) {
+    const replaced = box && boxes[box];
+    const target = lineup.add(player, box);
+    if (!target) return;
+    setAnnouncement(
+      replaced ? `${player.name} swapped in for ${replaced.name}.` : `${player.name} added to ${ROLE_LABELS[target]}.`
+    );
+    finishChange({ [target]: pull });
+  }
+
+  function pickPlayer(player) {
+    placePlayer(player, swapPlayer ? swapBox : undefined);
+  }
+
+  function dropPlayer({ player, fromBox, toBox, pull }) {
+    if (!fromBox) {
+      placePlayer(player, toBox, pull);
+      return;
+    }
+    // The source box can hold someone else by now, if Random five finished mid-drag.
+    if (fromBox === toBox || boxes[fromBox]?.name !== player.name) return;
+    const other = boxes[toBox];
+    lineup.move(fromBox, toBox);
+    setAnnouncement(
+      other ? `${player.name} and ${other.name} traded places.` : `${player.name} moved to ${ROLE_LABELS[toBox]}.`
+    );
+    finishChange(other ? { [toBox]: pull, [fromBox]: NO_PULL } : { [toBox]: pull });
   }
 
   function removePlayer(box) {
     setAnnouncement(`${boxes[box].name} removed from ${ROLE_LABELS[box]}.`);
     lineup.remove(box);
+    setLanded({});
     setRemovedBox(box);
     if (swapBox === box) setSwapBox(null);
   }
@@ -151,8 +281,9 @@ export default function TeamPage({ players, lineup }) {
       const team = await fetchRandomTeam(signal);
       const chosen = team.players.map((rated) => players.find((player) => player.name === rated.name)).filter(Boolean);
       lineup.replaceAll(chosen);
-      setSwapBox(null);
-      setRemovedBox(null);
+      // A player can come up in the same box again, so the count makes every card snap.
+      setRandomCount((previous) => previous + 1);
+      finishChange(Object.fromEntries(BOXES.map((box) => [box, NO_PULL])));
       setRandomState({ loading: false, error: "" });
       setAnnouncement(`Random five picked: ${listFormat.format(chosen.map((player) => player.name))}.`);
     } catch (error) {
@@ -169,7 +300,9 @@ export default function TeamPage({ players, lineup }) {
             <p>{describeRoles(pickedPlayers)}</p>
           </div>
           <div className="team-score" data-role="INITIATOR">
-            <p className="team-score-value">{score === null ? "–" : score.toFixed(1)}</p>
+            <p key={scoreText} className={scoreHasChanged ? "team-score-value snap" : "team-score-value"}>
+              {scoreText}
+            </p>
             <p>Team score</p>
           </div>
         </div>
@@ -178,14 +311,24 @@ export default function TeamPage({ players, lineup }) {
           {BOXES.map((box) =>
             boxes[box] ? (
               <FilledBox
-                key={box}
+                key={`${box}-${boxes[box].name}-${randomCount}`}
                 box={box}
                 player={boxes[box]}
+                pull={landed?.[box]}
+                isDragSource={drag?.fromBox === box}
+                isDropTarget={drag?.overBox === box && drag.fromBox !== box}
+                onDragStart={(event) => startDrag(event, boxes[box], box)}
                 onSwap={() => startSwap(box)}
                 onRemove={() => removePlayer(box)}
               />
             ) : (
-              <EmptyBox key={box} box={box} autoFocus={removedBox === box} onPick={() => pickForBox(box)} />
+              <EmptyBox
+                key={box}
+                box={box}
+                isDropTarget={drag?.overBox === box}
+                autoFocus={removedBox === box}
+                onPick={() => pickForBox(box)}
+              />
             )
           )}
         </ul>
@@ -226,7 +369,16 @@ export default function TeamPage({ players, lineup }) {
         searchRef={searchRef}
         onPick={pickPlayer}
         onCancelSwap={cancelSwap}
+        onDragStart={startDrag}
+        draggedName={drag && !drag.fromBox ? drag.player.name : null}
       />
+
+      {drag && (
+        <div className="drag-preview" data-role={drag.player.role} ref={previewRef} aria-hidden="true">
+          <RoleMark role={drag.player.role} />
+          <span>{drag.player.name}</span>
+        </div>
+      )}
     </div>
   );
 }
