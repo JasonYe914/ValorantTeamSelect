@@ -71,9 +71,8 @@ function OddsTable({ teamOdds, teams, headToHead }) {
   );
 }
 
-function Simulation({ playerNames }) {
+function Simulation({ playerNames, replaceTag, setReplaceTag }) {
   const [teams, setTeams] = useState(null);
-  const [replaceTag, setReplaceTag] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -95,7 +94,7 @@ function Simulation({ playerNames }) {
         if (!controller.signal.aborted) setError(failure.message);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, setReplaceTag]);
 
   useEffect(() => {
     if (!replaceTag) return undefined;
@@ -255,7 +254,7 @@ function Simulation({ playerNames }) {
   );
 }
 
-export default function TournamentPage({ lineup }) {
+export default function TournamentPage({ lineup, replaceTag, setReplaceTag }) {
   const { pickedPlayers } = lineup;
 
   if (pickedPlayers.length < BOXES.length) {
@@ -272,5 +271,11 @@ export default function TournamentPage({ lineup }) {
     );
   }
 
-  return <Simulation playerNames={pickedPlayers.map((player) => player.name)} />;
+  return (
+    <Simulation
+      playerNames={pickedPlayers.map((player) => player.name)}
+      replaceTag={replaceTag}
+      setReplaceTag={setReplaceTag}
+    />
+  );
 }

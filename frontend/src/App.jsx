@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamPage from "./TeamPage";
 import PlayersPage from "./PlayersPage";
@@ -9,6 +10,7 @@ import { useLineup } from "./lineup";
 export default function App() {
   const { players, status, error, retry } = usePlayers();
   const lineup = useLineup();
+  const [replaceTag, setReplaceTag] = useState("");
 
   function renderContent() {
     if (status === "loading") return <StatusMessage kind="loading">Loading players...</StatusMessage>;
@@ -30,7 +32,10 @@ export default function App() {
       <Routes>
         <Route path="/" element={<TeamPage players={players} lineup={lineup} />} />
         <Route path="/players" element={<PlayersPage players={players} lineup={lineup} />} />
-        <Route path="/tournament" element={<TournamentPage players={players} lineup={lineup} />} />
+        <Route
+          path="/tournament"
+          element={<TournamentPage lineup={lineup} replaceTag={replaceTag} setReplaceTag={setReplaceTag} />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
